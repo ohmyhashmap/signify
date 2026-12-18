@@ -1,0 +1,11 @@
+=== Pemindaian kode (aturan keamanan mutlak) ===
+[Math.random / localStorage / sessionStorage / document.cookie di kode aplikasi frontend (non-test)]
+frontend/src/services/api.ts:8:// Token CSRF hanya disimpan di memori (bukan localStorage).
+[math/rand di backend]
+backend/internal/security/password.go:26:	if _, err := rand.Read(salt); err != nil { // crypto/rand, bukan math/rand
+[penyusunan SQL dengan fmt.Sprintf / string + input pengguna di repositories]
+  tidak ditemukan (semua query memakai placeholder $n)
+[jumlah query repository yang memakai placeholder]
+80
+[log server mengandung PRIVATE KEY / nilai kunci?]
+0

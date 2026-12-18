@@ -1,0 +1,76 @@
+SIGNIFY E2E → http://127.0.0.1:18080  (run dd9c0067)
+
+A. Infrastruktur dan header keamanan
+  ✓ health: backend ok dan database up
+  ✓ header keamanan terpasang
+  ✓ CORS: origin asing ditolak, origin sah diizinkan dengan kredensial
+  ✓ endpoint terproteksi menolak permintaan tanpa sesi (401)
+
+B. Autentikasi
+  ✓ register: 201, tanpa password/hash di respons
+  ✓ login: cookie sesi HttpOnly + SameSite, token tidak ada di body
+  ✓ /auth/me mengembalikan pengguna yang login
+  ✓ login salah: pesan generik, tidak membedakan akun ada/tidak (anti enumerasi)
+  ✓ percobaan injeksi SQL pada login tidak menyebabkan 500
+  ✓ validasi registrasi: email tidak valid, nama pendek, password pendek
+  ✓ registrasi email yang sama (beda huruf besar) -> 409
+  ✓ registrasi tanpa token CSRF -> 403
+  ✓ password sangat panjang (>128) ditolak
+  ✓ rate limit: brute-force login menghasilkan 429
+
+C. Token sesi palsu / manipulasi JWT
+  ✓ token alg=none, secret salah, dan pengguna tak ada ditolak
+
+D. Manajemen kunci dan proof of possession
+  ✓ challenge: nonce acak 64 hex, berbeda tiap permintaan
+  ✓ publish tanpa CSRF -> 403
+  ✓ publish dengan bukti kepemilikan sah -> 201, Key ID sama dengan hitungan klien
+  ✓ nonce yang sama tidak bisa dipakai ulang (anti replay)
+  ✓ mencuri public key orang lain tanpa private key-nya ditolak
+  ✓ publish kunci yang sama dua kali -> 409
+  ✓ kunci selain P-256 dan SPKI rusak ditolak
+  ✓ signature dengan panjang salah / nonce kedaluwarsa-palsu ditolak
+  ✓ daftar milik sendiri (scope=mine) terisolasi per pengguna
+
+E. Direktori publik kunci
+  ✓ direktori: pemilik terlihat, email tersamar, isMine benar
+  ✓ pencarian: awalan Key ID, filter status, karakter khusus dianggap teks
+  ✓ parameter tidak valid -> 400
+  ✓ limit dibatasi maksimum 100
+
+F. Metadata dokumen (server memverifikasi signature atas hash)
+  ✓ metadata sah -> 201
+  ✓ signature dipalsukan (1 digit r diubah) -> 400
+  ✓ hash yang diklaim tidak sesuai signature -> 400
+  ✓ mencatat dengan kunci milik pengguna lain / belum dipublikasikan -> 400
+  ✓ input tidak valid ditolak: nama berkas berpath, ukuran 0, mime & waktu salah
+
+G. Laporan verifikasi
+  ✓ VALID konsisten -> 201
+  ✓ INVALID (hash berbeda) dan INVALID tanpa hash (signature rusak) -> 201
+  ✓ laporan tidak konsisten ditolak
+
+H. Dashboard dan riwayat aktivitas
+  ✓ klien hanya boleh melaporkan KEY_GENERATED
+  ✓ dashboard: angka sesuai tindakan yang dilakukan
+  ✓ riwayat: mencakup semua jenis aktivitas, tanpa IP, terisolasi per pengguna
+  ✓ filter riwayat: jenis, status, nama dokumen, rentang waktu, paginasi
+  ✓ filter riwayat tidak valid -> 400
+
+I. Pencabutan kunci dan isolasi
+  ✓ pengguna lain tidak dapat mencabut kunci orang lain (404)
+  ✓ DELETE tanpa CSRF -> 403
+  ✓ pemilik mencabut kunci -> revoked; mencabut lagi -> 409
+  ✓ kunci yang dicabut tidak dapat dipakai mencatat dokumen baru, dan muncul pada filter dicabut
+
+J. Siklus sesi
+  ✓ logout membatalkan token lama (token yang dicuri tidak berlaku lagi)
+  ✓ logout tanpa sesi -> 401
+
+K. Ketahanan input dan kebocoran
+  ✓ body JSON rusak dan body >1 MB ditolak dengan 4xx (bukan 500), tanpa membocorkan detail
+      (67 body permintaan diperiksa terhadap 6 private key)
+  ✓ tidak ada private key (d / "PRIVATE KEY") di seluruh body yang dikirim ke server
+
+HASIL: 49 lulus, 0 gagal
+Data uji: pengguna e2e-alice-dd9c0067@example.test dan e2e-bob-dd9c0067@example.test (hapus dengan scripts/e2e-cleanup.sql)

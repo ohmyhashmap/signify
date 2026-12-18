@@ -1,0 +1,9 @@
+.env
+node_modules/
+dist/
+*.pem
+*private*.json
+*.exe
+backend/tmp/
+backend/.env
+frontend/dist/

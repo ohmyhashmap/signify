@@ -1,0 +1,77 @@
+=== 1. Password disimpan sebagai hash Argon2id (bukan teks biasa) ===
+              email              |            awal_hash             | panjang 
+---------------------------------+----------------------------------+---------
+ e2e-alice-dd9c0067@example.test | $argon2id$v=19$m=65536,t=3,p=2$6 |      97
+ e2e-alice-f89b6adb@example.test | $argon2id$v=19$m=65536,t=3,p=2$v |      97
+ e2e-bob-dd9c0067@example.test   | $argon2id$v=19$m=65536,t=3,p=2$p |      97
+ e2e-bob-f89b6adb@example.test   | $argon2id$v=19$m=65536,t=3,p=2$A |      97
+(4 rows)
+
+=== 2. Tidak ada kolom yang dapat menyimpan private key di seluruh skema ===
+ kolom_bernama_private 
+-----------------------
+                     0
+(1 row)
+
+=== 3. Seluruh kolom tabel public_keys (hanya data publik) ===
+   column_name   |        data_type         
+-----------------+--------------------------
+ id              | uuid
+ user_id         | uuid
+ key_id          | character
+ public_key_spki | text
+ public_key_jwk  | jsonb
+ algorithm       | character varying
+ curve           | character varying
+ label           | character varying
+ status          | character varying
+ published_at    | timestamp with time zone
+ revoked_at      | timestamp with time zone
+ created_at      | timestamp with time zone
+ updated_at      | timestamp with time zone
+(13 rows)
+
+=== 4. Jumlah data hasil uji E2E ===
+ users | keys | docs | sigs | verifs | acts 
+-------+------+------+------+--------+------
+     4 |    4 |    2 |    2 |      6 |   39
+(1 row)
+
+=== 5. Token_version naik setelah logout (pembatalan token) ===
+              email              | token_version 
+---------------------------------+---------------
+ e2e-alice-dd9c0067@example.test |             1
+ e2e-alice-f89b6adb@example.test |             1
+ e2e-bob-dd9c0067@example.test   |             0
+ e2e-bob-f89b6adb@example.test   |             0
+(4 rows)
+
+=== 6. Aktivitas yang tercatat (jenis dan status) ===
+    action     | status  | count 
+---------------+---------+-------
+ DOC_SIGNED    | FAILED  |     4
+ DOC_SIGNED    | SUCCESS |     2
+ DOC_VERIFIED  | SUCCESS |     2
+ KEY_GENERATED | SUCCESS |     2
+ KEY_PUBLISHED | FAILED  |     2
+ KEY_PUBLISHED | SUCCESS |     4
+ KEY_REVOKED   | SUCCESS |     1
+ LOGIN         | FAILED  |    12
+ LOGIN         | SUCCESS |     4
+ LOGOUT        | SUCCESS |     2
+ VERIFY_FAILED | FAILED  |     4
+(11 rows)
+
+=== 7. Nonce: semua yang dipakai tidak bisa dipakai lagi ===
+ terpakai | belum 
+----------+-------
+        8 |    12
+(1 row)
+
+=== 8. Skrip pembersih data uji berfungsi ===
+cleanup OK
+ users | keys | docs | sigs 
+-------+------+------+------
+     0 |    0 |    0 |    0
+(1 row)
+
