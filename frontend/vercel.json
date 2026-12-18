@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://YOUR_BACKEND_URL/api/:path*"
+      "destination": "https://signify-api-xjfx.onrender.com/api/:path*"
     },
     {
       "source": "/(.*)",
